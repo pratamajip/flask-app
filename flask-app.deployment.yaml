@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flask-app
+  template:
+    metadata:
+      labels:
+        app: flask-app
+    spec:
+      hostAliases:
+        - ip: "10.25.10.10"
+          hostnames:
+            - "connect-idn.bssn.go.id"
+      containers:
+        - name: flask-app
+          image: image-registry.openshift-image-registry.svc:5000/blpid-identity-broker-prod/srikandi-dummy:latest
+          imagePullPolicy: Always
+          env:
+            - name: FLASK_SECRET_KEY
+              value: "your_secret_key"
+            - name: HOSTNAME_FLASK
+              value: "flask-app-blpid-identity-broker-prod.apps.jkt03-ocp01.bsre.io"
+            - name: REALMS_KC
+              value: "identity-broker"
+            - name: KEYCLOAK_CLIENT_ID
+              value: "srikandi"
+            - name: KEYCLOAK_CLIENT_SECRET
+              value: "QencY0mR4mQMKOBji6eUECM9s8sedaIg"
+            - name: HOSTNAME_KC
+              value: "connect-idn.bssn.go.id"
+          ports:
+            - containerPort: 8200
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-app
+spec:
+  ports:
+    - protocol: TCP
+      port: 8200
+      targetPort: 8200
+  selector:
+    app: flask-app
+  type: ClusterIP
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: flask-app
+spec:
+  to:
+    kind: Service
+    name: flask-app
+  port:
+    targetPort: 8200
+  tls:
+    termination: edge
